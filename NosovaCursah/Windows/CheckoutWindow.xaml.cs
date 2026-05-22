@@ -1,4 +1,5 @@
-﻿using System;
+﻿using NosovaCursah.Model;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -22,110 +23,94 @@ namespace NosovaCursah.Windows
     /// </summary>
     public partial class CheckoutWindow : Window
     {
-        private ObservableCollection<Bag> cart;
+        private ObservableCollection<Cart> cartItems;
         private decimal totalAmount;
 
         public CheckoutWindow()
         {
             InitializeComponent();
             LoadCart();
-            LoadUserData();
         }
 
         private void LoadCart()
         {
-            cart = DataService.GetCart();
-            OrderItemsListView.ItemsSource = cart.ToList();
-            totalAmount = DataService.GetCartTotal();
-            TotalAmountText.Text = $"{totalAmount:N0} ₽";
-        }
+            cartItems = new ObservableCollection<Cart>(App.context.Cart
+                .Where(c => c.UserId == App.CurrentUser.Id)
+                .ToList());
 
-        private void LoadUserData()
-        {
-            var user = DataService.GetCurrentUser();
-            if (user != null)
-            {
-                FullNameTextBox.Text = $"{user.LastName} {user.FirstName}";
-                PhoneTextBox.Text = user.Phone;
-                EmailTextBox.Text = user.Email;
-            }
+            OrderItemsListView.ItemsSource = cartItems.Select(ci => ci.Bags).ToList();
+            totalAmount = cartItems.Sum(ci => ci.Bags.Price * ci.Quantity);
+            TotalAmountText.Text = $"{totalAmount:N0} ₽";
         }
 
         private void PlaceOrderButton_Click(object sender, RoutedEventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(FullNameTextBox.Text))
+            // Валидация полей...
+            // ... (аналогично RegisterWindow)
+
+            try
             {
-                MessageBox.Show("Пожалуйста, введите ФИО", "Внимание", MessageBoxButton.OK, MessageBoxImage.Warning);
-                FullNameTextBox.Focus();
-                return;
-            }
+                var order = new Orders
+                {
+                    OrderNumber = $"LUX-{DateTime.Now:yyyyMMddHHmmss}",
+                    OrderDate = DateTime.Now,
+                    UserId = App.CurrentUser.Id,
+                    CustomerName = FullNameTextBox.Text.Trim(),
+                    Phone = PhoneTextBox.Text.Trim(),
+                    Email = EmailTextBox.Text.Trim(),
+                    Address = AddressTextBox.Text.Trim(),
+                    PaymentMethod = (PaymentMethodComboBox.SelectedItem as ComboBoxItem)?.Content.ToString(),
+                    Comment = CommentTextBox.Text.Trim(),
+                    TotalAmount = totalAmount,
+                    Status = "Ожидает обработки"
+                };
 
-            if (string.IsNullOrWhiteSpace(PhoneTextBox.Text))
-            {
-                MessageBox.Show("Пожалуйста, введите телефон", "Внимание", MessageBoxButton.OK, MessageBoxImage.Warning);
-                PhoneTextBox.Focus();
-                return;
-            }
+                App.context.Orders.Add(order);
+                App.context.SaveChanges(); // Сохраняем заказ, чтобы получить ID
 
-            if (string.IsNullOrWhiteSpace(EmailTextBox.Text))
-            {
-                MessageBox.Show("Пожалуйста, введите email", "Внимание", MessageBoxButton.OK, MessageBoxImage.Warning);
-                EmailTextBox.Focus();
-                return;
-            }
+                foreach (var item in cartItems)
+                {
+                    App.context.OrderItems.Add(new OrderItems
+                    {
+                        OrderId = order.Id,
+                        BagId = item.BagId,
+                        Quantity = item.Quantity,
+                        PriceAtOrder = item.Bags.Price // Цена на момент заказа
+                    });
+                }
 
-            if (string.IsNullOrWhiteSpace(AddressTextBox.Text))
-            {
-                MessageBox.Show("Пожалуйста, введите адрес доставки", "Внимание", MessageBoxButton.OK, MessageBoxImage.Warning);
-                AddressTextBox.Focus();
-                return;
-            }
+                // Очищаем корзину пользователя после оформления заказа
+                foreach (var item in cartItems.ToList()) // Используем .ToList(), чтобы избежать ошибки модификации коллекции во время цикла
+                {
+                    App.context.Cart.Remove(item);
+                }
 
-            var order = new Order
-            {
-                OrderNumber = $"LUX-{DateTime.Now:yyyyMMddHHmmss}",
-                OrderDate = DateTime.Now,
-                CustomerName = FullNameTextBox.Text.Trim(),
-                Phone = PhoneTextBox.Text.Trim(),
-                Email = EmailTextBox.Text.Trim(),
-                Address = AddressTextBox.Text.Trim(),
-                PaymentMethod = (PaymentMethodComboBox.SelectedItem as ComboBoxItem)?.Content.ToString(),
-                Comment = CommentTextBox.Text.Trim(),
-                TotalAmount = totalAmount,
-                Items = cart.ToList(),
-                Status = "Ожидает обработки"
-            };
+                // Обновляем статистику пользователя (опционально)
+                var user = App.CurrentUser;
+                user.OrdersCount++;
+                user.TotalSpent += totalAmount;
 
-            DataService.SaveOrder(order);
-            DataService.UpdateUserStats(totalAmount, cart.Count);
-            DataService.ClearCart();
+                App.context.SaveChanges();
 
-            MessageBox.Show($"✅ ЗАКАЗ УСПЕШНО ОФОРМЛЕН!\n\n" +
-                           $"Номер заказа: {order.OrderNumber}\n" +
-                           $"Сумма: {order.TotalAmount:N0} ₽\n\n" +
-                           $"Детали заказа отправлены на {order.Email}",
-                           "Заказ оформлен", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show($"✅ ЗАКАЗ УСПЕШНО ОФОРМЛЕН!\n\nНомер заказа: {order.OrderNumber}\nСумма: {order.TotalAmount:N0} ₽",
+                               "Заказ оформлен", MessageBoxButton.OK, MessageBoxImage.Information);
 
-            DialogResult = true;
-            Close();
-        }
-
-        private void CancelButton_Click(object sender, RoutedEventArgs e)
-        {
-            var result = MessageBox.Show("Вы уверены, что хотите отменить оформление заказа?",
-                                        "Отмена", MessageBoxButton.YesNo, MessageBoxImage.Question);
-
-            if (result == MessageBoxResult.Yes)
-            {
-                DialogResult = false;
+                DialogResult = true; // Вернуть true в родительское окно (CartWindow)
                 Close();
             }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Ошибка при оформлении заказа: {ex.Message}", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
-        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+        
+
+        
+
+        private void CancelButton_Click_2(object sender, RoutedEventArgs e)
         {
-            base.OnMouseLeftButtonDown(e);
-            this.DragMove();
+
         }
     }
 }

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using NosovaCursah.Model;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -22,7 +23,7 @@ namespace NosovaCursah.Windows
     /// </summary>
     public partial class CartWindow : Window
     {
-        private ObservableCollection<Bag> cart;
+        private ObservableCollection<Cart> cartItems;
 
         public CartWindow()
         {
@@ -32,34 +33,38 @@ namespace NosovaCursah.Windows
 
         private void LoadCart()
         {
-            cart = DataService.GetCart();
-            CartListView.ItemsSource = cart.ToList();
+            cartItems = new ObservableCollection<Cart>(App.context.Cart
+                .Where(c => c.UserId == App.CurrentUser.Id)
+                .ToList());
+
+            CartListView.ItemsSource = cartItems;
             UpdateTotalPrice();
         }
 
         private void UpdateTotalPrice()
         {
-            decimal total = DataService.GetCartTotal();
+            decimal total = cartItems.Sum(ci => ci.Bags.Price * ci.Quantity);
             TotalPriceText.Text = $"Итого: {total:N0} ₽";
         }
 
         private void RemoveFromCart_Click(object sender, RoutedEventArgs e)
         {
             var button = sender as Button;
-            var bag = button?.Tag as Bag;
+            var cartItem = button?.Tag as Cart;
 
-            if (bag != null)
+            if (cartItem != null)
             {
-                var result = MessageBox.Show($"Удалить {bag.Brand} {bag.Model} из корзины?",
+                var result = MessageBox.Show($"Удалить {cartItem.Bags.Brand} {cartItem.Bags.Model} из корзины?",
                                             "Подтверждение удаления",
                                             MessageBoxButton.YesNo, MessageBoxImage.Question);
 
                 if (result == MessageBoxResult.Yes)
                 {
-                    DataService.RemoveFromCart(bag);
+                    App.context.Cart.Remove(cartItem);
+                    App.context.SaveChanges();
                     LoadCart();
 
-                    if (cart.Count == 0)
+                    if (cartItems.Count == 0)
                     {
                         MessageBox.Show("Ваша корзина пуста", "Информация", MessageBoxButton.OK, MessageBoxImage.Information);
                     }
@@ -69,7 +74,7 @@ namespace NosovaCursah.Windows
 
         private void CheckoutButton_Click(object sender, RoutedEventArgs e)
         {
-            if (cart.Count == 0)
+            if (cartItems.Count == 0)
             {
                 MessageBox.Show("Ваша корзина пуста. Добавьте товары для оформления заказа.",
                               "Оформление заказа", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -83,12 +88,6 @@ namespace NosovaCursah.Windows
             {
                 LoadCart();
             }
-        }
-
-        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
-        {
-            base.OnMouseLeftButtonDown(e);
-            this.DragMove();
         }
     }
 }

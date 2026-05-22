@@ -28,7 +28,7 @@ namespace NosovaCursah.Windows
 
         private void LoadUserData()
         {
-            var user = DataService.GetCurrentUser();
+            var user = App.CurrentUser;
             if (user != null)
             {
                 UserNameTextBlock.Text = $"{user.FirstName} {user.LastName}";
@@ -39,7 +39,7 @@ namespace NosovaCursah.Windows
                 RegistrationDateValue.Text = user.RegistrationDate.ToString("dd MMMM yyyy");
 
                 OrdersCountText.Text = user.OrdersCount.ToString();
-                FavoritesCountText.Text = DataService.GetFavoritesCount().ToString();
+                FavoritesCountText.Text = App.context.Favorites.Count(f => f.UserId == user.Id).ToString();
                 TotalSpentText.Text = $"{user.TotalSpent:N0} ₽";
             }
             else
@@ -47,12 +47,6 @@ namespace NosovaCursah.Windows
                 MessageBox.Show("Пользователь не авторизован", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
                 Close();
             }
-        }
-
-        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
-        {
-            base.OnMouseLeftButtonDown(e);
-            this.DragMove();
         }
     }
 }

@@ -20,6 +20,8 @@ namespace NosovaCursah.Windows
     /// </summary>
     public partial class AuthWindow : Window
     {
+        private int failedEntryCount = 0;
+
         public AuthWindow()
         {
             InitializeComponent();
@@ -27,34 +29,40 @@ namespace NosovaCursah.Windows
 
         private void LoginButton_Click(object sender, RoutedEventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(LoginEmailTextBox.Text))
+            if (string.IsNullOrEmpty(LoginEmailTextBox.Text) || string.IsNullOrEmpty(LoginPasswordBox.Password))
             {
-                MessageBox.Show("Пожалуйста, введите email", "Внимание",
-                              MessageBoxButton.OK, MessageBoxImage.Warning);
-                LoginEmailTextBox.Focus();
+                MessageBox.Show("Заполните все поля!", "Предупреждение", MessageBoxButton.OK, MessageBoxImage.Exclamation);
                 return;
             }
 
-            if (string.IsNullOrEmpty(LoginPasswordBox.Password))
-            {
-                MessageBox.Show("Пожалуйста, введите пароль", "Внимание",
-                              MessageBoxButton.OK, MessageBoxImage.Warning);
-                LoginPasswordBox.Focus();
-                return;
-            }
+            App.CurrentUser = App.context.Users
+                .FirstOrDefault(u => u.Email == LoginEmailTextBox.Text && u.Password == LoginPasswordBox.Password);
 
-            if (DataService.Login(LoginEmailTextBox.Text, LoginPasswordBox.Password))
+            if (App.CurrentUser != null)
             {
-                var mainWindow = new MainWindow();
+                MainWindow mainWindow = new MainWindow();
                 mainWindow.Show();
                 Close();
             }
             else
             {
-                MessageBox.Show("Неверный email или пароль.\nПопробуйте: anna@example.com / 123456",
-                              "Ошибка авторизации", MessageBoxButton.OK, MessageBoxImage.Error);
-                LoginPasswordBox.Clear();
-                LoginPasswordBox.Focus();
+                var user = App.context.Users.FirstOrDefault(u => u.Email == LoginEmailTextBox.Text);
+                if (user == null)
+                {
+                    MessageBox.Show("Пользователь с таким email не найден.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                else
+                {
+                    failedEntryCount++;
+                    MessageBox.Show($"Неверный пароль. Осталось попыток: {3 - failedEntryCount} из 3", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    if (failedEntryCount >= 3)
+                    {
+                        user.IsActive = false;
+                        App.context.SaveChanges();
+                        MessageBox.Show("Пользователь заблокирован!", "Информация", MessageBoxButton.OK, MessageBoxImage.Information);
+                        failedEntryCount = 0;
+                    }
+                }
             }
         }
 
@@ -70,10 +78,10 @@ namespace NosovaCursah.Windows
             Application.Current.Shutdown();
         }
 
-        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+        protected override void OnMouseLeftButtonDown(System.Windows.Input.MouseButtonEventArgs e)
         {
             base.OnMouseLeftButtonDown(e);
-            this.DragMove();
+            DragMove();
         }
     }
 }

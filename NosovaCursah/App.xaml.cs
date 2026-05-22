@@ -1,4 +1,5 @@
-﻿using System;
+﻿using NosovaCursah.Model;
+using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -13,5 +14,7 @@ namespace NosovaCursah
     /// </summary>
     public partial class App : Application
     {
+        public static LuxuryBagsDBEntities context = new LuxuryBagsDBEntities();
+        public static Users CurrentUser { get; set; }
     }
 }

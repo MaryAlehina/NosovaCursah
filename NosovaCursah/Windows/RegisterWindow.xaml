@@ -58,10 +58,10 @@
                         <PasswordBox x:Name="ConfirmPasswordBox" Height="45" Margin="0,0,0,20"/>
 
                         <Button Content="ЗАРЕГИСТРИРОВАТЬСЯ" Style="{StaticResource GoldButtonStyle}" Width="250" Height="45" 
-                                Click="RegisterButton_Click" Margin="0,10,0,10"/>
+                                Click="RegisterButton_Click" Margin="0,10,0,10" Name="RegisterButton"/>
 
                         <Button Content="НАЗАД КО ВХОДУ" Style="{StaticResource OutlineButtonStyle}" Width="250" 
-                                Click="BackToLogin_Click" Margin="0,10,0,0"/>
+                                 Margin="0,10,0,0"/>
                     </StackPanel>
                 </ScrollViewer>
             </Border>

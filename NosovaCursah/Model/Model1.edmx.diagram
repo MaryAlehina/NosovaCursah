@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+ <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <edmx:Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <!-- Diagram content (shape and connector positions) -->
+    <edmx:Diagrams>
+      <Diagram DiagramId="a564fc0b15db42a38695022df1029ab0" Name="Diagram1">
+        <EntityTypeShape EntityType="LuxuryBagsDBModel.Bags" Width="1.5" PointX="0.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="LuxuryBagsDBModel.Cart" Width="1.5" PointX="3" PointY="6.375" IsExpanded="true" />
+        <EntityTypeShape EntityType="LuxuryBagsDBModel.Favorites" Width="1.5" PointX="3" PointY="3.5" IsExpanded="true" />
+        <EntityTypeShape EntityType="LuxuryBagsDBModel.OrderItems" Width="1.5" PointX="5.25" PointY="12.5" IsExpanded="true" />
+        <EntityTypeShape EntityType="LuxuryBagsDBModel.Orders" Width="1.5" PointX="3" PointY="11.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="LuxuryBagsDBModel.Users" Width="1.5" PointX="0.75" PointY="5.875" IsExpanded="true" />
+        <AssociationConnector Association="LuxuryBagsDBModel.FK_Cart_Bags" ManuallyRouted="false" />
+        <AssociationConnector Association="LuxuryBagsDBModel.FK_Favorites_Bags" ManuallyRouted="false" />
+        <AssociationConnector Association="LuxuryBagsDBModel.FK_OrderItems_Bags" ManuallyRouted="false" />
+        <AssociationConnector Association="LuxuryBagsDBModel.FK_Cart_Users" ManuallyRouted="false" />
+        <AssociationConnector Association="LuxuryBagsDBModel.FK_Favorites_Users" ManuallyRouted="false" />
+        <AssociationConnector Association="LuxuryBagsDBModel.FK_OrderItems_Orders" ManuallyRouted="false" />
+        <AssociationConnector Association="LuxuryBagsDBModel.FK_Orders_Users" ManuallyRouted="false" />
+        <EntityTypeShape EntityType="LuxuryBagsDBModel.sysdiagrams" Width="1.5" PointX="3.375" PointY="0.75" />
+      </Diagram>
+    </edmx:Diagrams>
+  </edmx:Designer>
+</edmx:Edmx>

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using NosovaCursah.Model;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -21,7 +22,7 @@ namespace NosovaCursah.Windows
     /// </summary>
     public partial class FavoritesWindow : Window
     {
-        private ObservableCollection<Bag> favorites;
+        private ObservableCollection<Favorites> favoritesItems;
 
         public FavoritesWindow()
         {
@@ -31,52 +32,32 @@ namespace NosovaCursah.Windows
 
         private void LoadFavorites()
         {
-            favorites = DataService.GetFavorites();
-            FavoritesItemsControl.ItemsSource = favorites.ToList();
+            favoritesItems = new ObservableCollection<Favorites>(App.context.Favorites
+                .Where(f => f.UserId == App.CurrentUser.Id)
+                .ToList());
 
-            if (favorites.Count == 0)
+            FavoritesItemsControl.ItemsSource = favoritesItems.Select(f => f.Bags).ToList();
+
+            if (!favoritesItems.Any())
             {
                 MessageBox.Show("У вас пока нет избранных товаров.\nДобавьте понравившиеся сумки в избранное!",
                               "Избранное пусто", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
 
-        private void AddToCartFromFavorites_Click(object sender, RoutedEventArgs e)
+        private void Button_Click(object sender, RoutedEventArgs e)
         {
-            var button = sender as Button;
-            var bag = button?.Tag as Bag;
 
-            if (bag != null)
-            {
-                DataService.AddToCart(bag);
-                MessageBox.Show($"{bag.Brand} {bag.Model} добавлена в корзину!",
-                              "Добавлено", MessageBoxButton.OK, MessageBoxImage.Information);
-            }
         }
 
         private void RemoveFromFavorites_Click(object sender, RoutedEventArgs e)
         {
-            var button = sender as Button;
-            var bag = button?.Tag as Bag;
 
-            if (bag != null)
-            {
-                var result = MessageBox.Show($"Удалить {bag.Brand} {bag.Model} из избранного?",
-                                            "Подтверждение удаления",
-                                            MessageBoxButton.YesNo, MessageBoxImage.Question);
-
-                if (result == MessageBoxResult.Yes)
-                {
-                    DataService.RemoveFromFavorites(bag);
-                    LoadFavorites();
-                }
-            }
         }
 
-        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+        private void AddToCartFromFavorites_Click(object sender, RoutedEventArgs e)
         {
-            base.OnMouseLeftButtonDown(e);
-            this.DragMove();
+
         }
     }
 }

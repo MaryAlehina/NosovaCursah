@@ -110,28 +110,38 @@
             </StackPanel>
         </ScrollViewer>
 
-        <Border Grid.Row="2" Background="White" CornerRadius="10" Padding="20" Margin="0,20,0,0" Effect="{StaticResource BlackShadow}">
+        <Border Grid.Row="2" Background="White" CornerRadius="10" Padding="20" 
+                Margin="0,20,0,0" Effect="{StaticResource BlackShadow}">
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="ИТОГО К ОПЛАТЕ" FontSize="12" Foreground="#666666"/>
-                    <TextBlock x:Name="TotalAmountText" Text="0 ₽" FontSize="28" FontWeight="Bold" Foreground="{StaticResource GoldBrush}"/>
-                </StackPanel>
+                    <TextBlock x:Name="TotalAmountText" Text="0 ₽" FontSize="28"
+                               FontWeight="Bold" Foreground="{StaticResource GoldBrush}"/>
+        </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <StackPanel Grid.Column="1" Orientation="Horizontal"
+                            HorizontalAlignment="Right">
+            <!-- Кнопка ОТМЕНА -->
                     <Button Content="ОТМЕНА" Width="120" Height="40" Margin="0,0,15,0"
-                            Background="Transparent" Foreground="#999999" BorderBrush="#CCCCCC" BorderThickness="1"
-                            Cursor="Hand" Click="CancelButton_Click" FontSize="14"/>
+                    Background="Transparent" Foreground="#999999"
+                            BorderBrush="#CCCCCC" BorderThickness="1" 
+                            Cursor="Hand" FontSize="14 "
+                    Click="CancelButton_Click_2"  Name="CancelButton"/>
+            
+            <!-- Кнопка ПОДТВЕРДИТЬ ЗАКАЗ -->
                     <Button Content="ПОДТВЕРДИТЬ ЗАКАЗ" Width="180" Height="40"
-                            Background="{StaticResource GoldBrush}" Foreground="{StaticResource BlackBrush}"
-                            BorderThickness="0" Cursor="Hand" Click="PlaceOrderButton_Click"
-                            FontSize="14" FontWeight="Bold"/>
-                </StackPanel>
-            </Grid>
-        </Border>
+                    Background="{StaticResource GoldBrush}" 
+                            Foreground="{StaticResource BlackBrush}"
+                            BorderThickness="0" Cursor="Hand" FontSize="14" 
+                            FontWeight="Bold"
+                    Click="PlaceOrderButton_Click "/>
+        </StackPanel>
+    </Grid>
+</Border>
     </Grid>
 </Window>
