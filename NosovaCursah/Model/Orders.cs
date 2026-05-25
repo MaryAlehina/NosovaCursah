@@ -31,6 +31,7 @@ namespace NosovaCursah.Model
         public string Comment { get; set; }
         public decimal TotalAmount { get; set; }
         public string Status { get; set; }
+        public string AdminComment { get; set; }
     
         public virtual ICollection<OrderItems> OrderItems { get; set; }
         public virtual Users Users { get; set; }

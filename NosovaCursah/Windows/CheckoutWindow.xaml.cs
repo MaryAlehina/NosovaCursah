@@ -45,8 +45,34 @@ namespace NosovaCursah.Windows
 
         private void PlaceOrderButton_Click(object sender, RoutedEventArgs e)
         {
-            // Валидация полей...
-            // ... (аналогично RegisterWindow)
+            // Валидация полей
+            if (string.IsNullOrWhiteSpace(FullNameTextBox.Text))
+            {
+                MessageBox.Show("Введите ФИО!", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                FullNameTextBox.Focus();
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(PhoneTextBox.Text))
+            {
+                MessageBox.Show("Введите номер телефона!", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                PhoneTextBox.Focus();
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(EmailTextBox.Text))
+            {
+                MessageBox.Show("Введите Email!", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                EmailTextBox.Focus();
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(AddressTextBox.Text))
+            {
+                MessageBox.Show("Введите адрес доставки!", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                AddressTextBox.Focus();
+                return;
+            }
 
             try
             {
@@ -62,11 +88,11 @@ namespace NosovaCursah.Windows
                     PaymentMethod = (PaymentMethodComboBox.SelectedItem as ComboBoxItem)?.Content.ToString(),
                     Comment = CommentTextBox.Text.Trim(),
                     TotalAmount = totalAmount,
-                    Status = "Ожидает обработки"
+                    Status = "Ожидает обработки" // Заявка ожидает подтверждения админа
                 };
 
                 App.context.Orders.Add(order);
-                App.context.SaveChanges(); // Сохраняем заказ, чтобы получить ID
+                App.context.SaveChanges();
 
                 foreach (var item in cartItems)
                 {
@@ -75,42 +101,39 @@ namespace NosovaCursah.Windows
                         OrderId = order.Id,
                         BagId = item.BagId,
                         Quantity = item.Quantity,
-                        PriceAtOrder = item.Bags.Price // Цена на момент заказа
+                        PriceAtOrder = item.Bags.Price
                     });
                 }
 
-                // Очищаем корзину пользователя после оформления заказа
-                foreach (var item in cartItems.ToList()) // Используем .ToList(), чтобы избежать ошибки модификации коллекции во время цикла
+                // Очищаем корзину пользователя после оформления заявки
+                foreach (var item in cartItems.ToList())
                 {
                     App.context.Cart.Remove(item);
                 }
 
-                // Обновляем статистику пользователя (опционально)
-                var user = App.CurrentUser;
-                user.OrdersCount++;
-                user.TotalSpent += totalAmount;
-
                 App.context.SaveChanges();
 
-                MessageBox.Show($"✅ ЗАКАЗ УСПЕШНО ОФОРМЛЕН!\n\nНомер заказа: {order.OrderNumber}\nСумма: {order.TotalAmount:N0} ₽",
-                               "Заказ оформлен", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show($"✅ ЗАЯВКА НА ПОКУПКУ УСПЕШНО ОФОРМЛЕНА!\n\n" +
+                               $"Номер заявки: {order.OrderNumber}\n" +
+                               $"Сумма: {order.TotalAmount:N0} ₽\n\n" +
+                               $"Статус: Ожидает обработки администратором\n" +
+                               $"Вы получите уведомление на email после рассмотрения заявки.",
+                               "Заявка оформлена", MessageBoxButton.OK, MessageBoxImage.Information);
 
-                DialogResult = true; // Вернуть true в родительское окно (CartWindow)
+                DialogResult = true;
                 Close();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Ошибка при оформлении заказа: {ex.Message}", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Ошибка при оформлении заявки: {ex.Message}",
+                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
-        
-
-        
-
         private void CancelButton_Click_2(object sender, RoutedEventArgs e)
         {
-
+            DialogResult = false;
+            Close();
         }
     }
 }

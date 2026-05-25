@@ -31,6 +31,7 @@ namespace NosovaCursah.Model
         public int OrdersCount { get; set; }
         public decimal TotalSpent { get; set; }
         public bool IsActive { get; set; }
+        public string Role { get; set; }
     
         public virtual ICollection<Cart> Cart { get; set; }
         public virtual ICollection<Favorites> Favorites { get; set; }

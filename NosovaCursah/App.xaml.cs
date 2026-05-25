@@ -16,5 +16,8 @@ namespace NosovaCursah
     {
         public static LuxuryBagsDBEntities context = new LuxuryBagsDBEntities();
         public static Users CurrentUser { get; set; }
+       
     }
 }
+    
+

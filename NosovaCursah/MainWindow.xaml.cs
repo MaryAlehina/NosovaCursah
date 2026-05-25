@@ -24,33 +24,38 @@ namespace NosovaCursah
     /// </summary>
     public partial class MainWindow : Window
     {
-        private ObservableCollection<Bags> bags;
+        private ObservableCollection<Bags> allBags;
+        private ObservableCollection<Bags> filteredBags;
 
         public MainWindow()
         {
             InitializeComponent();
             LoadBags();
             UpdateWelcomeMessage();
+
+            // Показываем кнопку админа если у пользователя роль Admin
+            if (App.CurrentUser?.Role == "Admin")
+            {
+                AdminButton.Visibility = Visibility.Visible;
+            }
         }
 
         private void LoadBags()
         {
-            // Загружаем все товары из БД
-            bags = new ObservableCollection<Bags>(App.context.Bags.ToList());
+            allBags = new ObservableCollection<Bags>(App.context.Bags.ToList());
+            filteredBags = new ObservableCollection<Bags>(allBags);
 
-            // Получаем список избранных товаров текущего пользователя из БД
             var userFavorites = App.context.Favorites
                 .Where(f => f.UserId == App.CurrentUser.Id)
                 .Select(f => f.BagId)
                 .ToList();
 
-            // Обновляем свойство IsInFavorites для каждого товара в коллекции
-            foreach (var bag in bags)
+            foreach (var bag in filteredBags)
             {
                 bag.IsInFavorites = userFavorites.Contains(bag.Id);
             }
 
-            BagsItemsControl.ItemsSource = bags;
+            BagsItemsControl.ItemsSource = filteredBags;
         }
 
         private void UpdateWelcomeMessage()
@@ -61,7 +66,45 @@ namespace NosovaCursah
             }
         }
 
-        // --- Кнопка "В КОРЗИНУ"
+        private void SearchBags(string searchText)
+        {
+            if (string.IsNullOrWhiteSpace(searchText))
+            {
+                filteredBags = new ObservableCollection<Bags>(allBags);
+            }
+            else
+            {
+                var searchLower = searchText.ToLower();
+                var results = allBags.Where(b =>
+                    b.Brand.ToLower().Contains(searchLower) ||
+                    b.Model.ToLower().Contains(searchLower)).ToList();
+                filteredBags = new ObservableCollection<Bags>(results);
+            }
+
+            // Обновляем статус избранного для отфильтрованных товаров
+            var userFavorites = App.context.Favorites
+                .Where(f => f.UserId == App.CurrentUser.Id)
+                .Select(f => f.BagId)
+                .ToList();
+
+            foreach (var bag in filteredBags)
+            {
+                bag.IsInFavorites = userFavorites.Contains(bag.Id);
+            }
+
+            BagsItemsControl.ItemsSource = filteredBags;
+        }
+
+        private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            SearchBags(SearchTextBox.Text);
+        }
+
+        private void SearchButton_Click(object sender, RoutedEventArgs e)
+        {
+            SearchBags(SearchTextBox.Text);
+        }
+
         private void AddToCart_Click(object sender, RoutedEventArgs e)
         {
             var button = sender as Button;
@@ -69,13 +112,11 @@ namespace NosovaCursah
 
             if (bag != null)
             {
-                // Проверяем, нет ли уже этого товара в корзине пользователя
                 var existingItem = App.context.Cart.FirstOrDefault(c =>
                     c.UserId == App.CurrentUser.Id && c.BagId == bag.Id);
 
                 if (existingItem == null)
                 {
-                    // Если нет - добавляем новый товар в корзину с количеством 1
                     App.context.Cart.Add(new Cart
                     {
                         UserId = App.CurrentUser.Id,
@@ -83,25 +124,19 @@ namespace NosovaCursah
                         Quantity = 1,
                         AddedDate = DateTime.Now
                     });
-                    App.context.SaveChanges();
-
-                    MessageBox.Show($"✓ {bag.Brand} {bag.Model} добавлена в корзину", "Добавлено", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show($"✓ {bag.Brand} {bag.Model} добавлена в корзину",
+                        "Добавлено", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 else
                 {
-                    // Если есть - увеличиваем количество на 1
                     existingItem.Quantity++;
-                    App.context.SaveChanges();
-
-                    MessageBox.Show($"Количество {bag.Brand} {bag.Model} увеличено в корзине.", "Корзина", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show($"Количество {bag.Brand} {bag.Model} увеличено в корзине.",
+                        "Корзина", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
-
-                // Обновляем текст кнопки (если нужно)
-                button.Content = "+ В КОРЗИНУ +";
+                App.context.SaveChanges();
             }
         }
 
-        // --- Кнопка "В ИЗБРАННОЕ"
         private void AddToFavorites_Click(object sender, RoutedEventArgs e)
         {
             var button = sender as Button;
@@ -109,46 +144,54 @@ namespace NosovaCursah
 
             if (bag != null)
             {
-                // Ищем запись в избранном для этого пользователя и товара
                 var favItem = App.context.Favorites.FirstOrDefault(f =>
                     f.UserId == App.CurrentUser.Id && f.BagId == bag.Id);
 
                 if (favItem == null)
                 {
-                    // Если не найдено - добавляем в избранное
                     App.context.Favorites.Add(new Favorites
                     {
                         UserId = App.CurrentUser.Id,
                         BagId = bag.Id,
                         AddedDate = DateTime.Now
                     });
-
-                    bag.IsInFavorites = true; // Меняем свойство для мгновенного обновления UI (сердечко станет красным)
-
-                    MessageBox.Show($"❤ {bag.Brand} {bag.Model} добавлена в избранное", "Добавлено", MessageBoxButton.OK, MessageBoxImage.Information);
+                    bag.IsInFavorites = true;
+                    MessageBox.Show($"❤ {bag.Brand} {bag.Model} добавлена в избранное",
+                        "Добавлено", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 else
                 {
-                    // Если найдено - удаляем из избранного
                     App.context.Favorites.Remove(favItem);
-                    bag.IsInFavorites = false; // Меняем свойство для мгновенного обновления UI (сердечко станет серым)
-
-                    MessageBox.Show($"♡ {bag.Brand} {bag.Model} удалена из избранного", "Удалено", MessageBoxButton.OK, MessageBoxImage.Information);
+                    bag.IsInFavorites = false;
+                    MessageBox.Show($"♡ {bag.Brand} {bag.Model} удалена из избранного",
+                        "Удалено", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
-
                 App.context.SaveChanges();
+                BagsItemsControl.ItemsSource = null;
+                BagsItemsControl.ItemsSource = filteredBags;
             }
         }
 
-        // --- Навигация по кнопкам меню (можно оставить пустыми или реализовать логику)
-        private void HomeButton_Click(object sender, RoutedEventArgs e) { LoadBags(); }
+        private void HomeButton_Click(object sender, RoutedEventArgs e)
+        {
+            SearchTextBox.Clear();
+            LoadBags();
+        }
+
+        private void CatalogButton_Click(object sender, RoutedEventArgs e)
+        {
+            SearchTextBox.Clear();
+            LoadBags();
+        }
+
         private void FavoritesButton_Click(object sender, RoutedEventArgs e)
         {
             var favoritesWindow = new FavoritesWindow();
             favoritesWindow.Owner = this;
             favoritesWindow.ShowDialog();
-            LoadBags(); // Перезагружаем товары, чтобы обновить статус избранного после закрытия окна.
+            LoadBags();
         }
+
         private void CartButton_Click(object sender, RoutedEventArgs e)
         {
             var cartWindow = new CartWindow();
@@ -156,17 +199,33 @@ namespace NosovaCursah
             cartWindow.ShowDialog();
         }
 
-        private void Button_Click(object sender, RoutedEventArgs e)
+        private void ProfileButton_Click(object sender, RoutedEventArgs e)
         {
-            this.Close();
+            var profileWindow = new ProfileWindow();
+            profileWindow.ShowDialog();
         }
 
-        private void Button_Click_1(object sender, RoutedEventArgs e)
+        private void AdminButton_Click(object sender, RoutedEventArgs e)
         {
-            var ProfileWindow = new ProfileWindow();
-            ProfileWindow.ShowDialog();
+            if (App.CurrentUser?.Role == "Admin")
+            {
+                var adminWindow = new AdminWindow();
+                adminWindow.ShowDialog();
+            }
+        }
+
+        private void LogoutButton_Click(object sender, RoutedEventArgs e)
+        {
+            var result = MessageBox.Show("Вы уверены, что хотите выйти?", "Выход",
+                MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+            if (result == MessageBoxResult.Yes)
+            {
+                App.CurrentUser = null;
+                var authWindow = new AuthWindow();
+                authWindow.Show();
+                Close();
+            }
         }
     }
 }
-
-
